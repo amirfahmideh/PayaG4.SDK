@@ -105,11 +105,17 @@ jobs:
           user: amirfahmideh
 
       - name: Publish NuGet packages
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
         run: |
-          foreach ($file in (Get-ChildItem "${{ env.NuGetDirectory }}" -Recurse -Filter "*.nupkg")) {
-              dotnet nuget push $file `
-                --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" `
-                --source https://api.nuget.org/v3/index.json `
+          if ([string]::IsNullOrWhiteSpace($env:NUGET_API_KEY)) {
+              throw "NuGet login did not provide an API key."
+          }
+
+          foreach ($file in (Get-ChildItem "${{ env.NuGetDirectory }}" -Filter "*.nupkg")) {
+              dotnet nuget push $file.FullName `
+                --api-key $env:NUGET_API_KEY `
+                --source "https://api.nuget.org/v3/index.json" `
                 --skip-duplicate
 
               if ($LASTEXITCODE -ne 0) {
